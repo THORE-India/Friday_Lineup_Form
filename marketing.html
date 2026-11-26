@@ -286,6 +286,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #am_tbl table td,#am_tbl table th{white-space:nowrap}
 
 .srrow{margin:-4px 0 10px}
+#am_tbl tbody tr{content-visibility:auto;contain-intrinsic-size:auto 44px}
 </style>
 <script>
 /* ===== Theme engine: one config object, variables applied dynamically ===== */
@@ -380,7 +381,7 @@ async function start(session){const pr=await sb.from('profiles').select('full_na
  $('av').textContent=me.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()||'?';$('pdu').textContent=me.name;
  if(!role){$('tabs').style.display='none';$('app').innerHTML='<div class="login-wrap"><div class="login-card"><div class="login-title" style="font-size:1.4rem">No access yet</div><p class="login-sub" style="margin:8px 0 0">Ask the marketing head to add you to the marketing team.</p></div></div>';return}
  $('bellWrap').style.display='block';$('rb').textContent=role.replace('_',' ');$('rb').style.setProperty('--c',RC[role]||'#475569');
- ADMIN=(await sb.rpc('campaign_is_admin')).data===true;$('perfTab').style.display=ADMIN?'':'none';$('apprTab').style.display=ADMIN?'':'none';SUPER=(await sb.rpc('campaign_is_super')).data===true;$('adminPd').style.display=SUPER?'':'none';if(mgr())await sb.rpc('campaign_generate_recurring');applySound();
+ ADMIN=(await sb.rpc('campaign_is_admin')).data===true;$('perfTab').style.display=ADMIN?'':'none';$('apprTab').style.display=(ADMIN||mgr())?'':'none';SUPER=(await sb.rpc('campaign_is_super')).data===true;$('adminPd').style.display=SUPER?'':'none';if(mgr())await sb.rpc('campaign_generate_recurring');applySound();
  const pm=(await sb.from('project_master').select('project_name,developer_name').order('project_name').limit(5000)).data||[];
  pm.forEach(r=>{const n=String(r.project_name||'').trim();if(n&&!(n in pmMap)){pmMap[n]=String(r.developer_name||'').trim();PM.push(n)}});PM.sort();
  $('tabs').onclick=e=>{const b=e.target.closest('.dash-tab');if(b){tab=b.dataset.t;EDIT=null;if(tab==='perf')PERF=null;if(tab==='admin')ADM=null;draw()}};await load();poll()}
@@ -767,8 +768,8 @@ let APS='';
 const SUG_OK=['approved','setup_review','verified'];
 const apprEv=x=>{const ev=(ACTALL&&ACTALL[x.id]||[]).filter(a=>(a.from_status==='final_approval'&&a.to_status==='approved')||(a.from_status==='approval'&&a.to_status==='verified'));return ev.length?ev[ev.length-1]:(SUG_OK.includes(x.status)?{at:null,actor:null}:null)};
 const apSum=r=>{const c=z=>r.filter(y=>y.x.status===z).length;return`<div class="kpis ap">${[['Total',r.length],['Setup Done',c('setup_review')],['Approved',c('approved')],['Completed',c('verified')]].map(k=>`<div class="kpi"><div class="kv">${String(k[1]).padStart(2,'0')}</div><div class="kt"><div class="kl">${k[0]}</div></div></div>`).join('')}</div>`};
-function apprView(){const head=sh('ADMIN ONLY','Approved Campaigns','Campaigns that have received final approval — who approved them, when, and the stage they are in now.');
- if(!ADMIN)return nod(head,'Only Admins can see this section.');
+function apprView(){const head=sh('ADMIN · MANAGER','Approved Campaigns','Campaigns that have received final approval — who approved them, when, and the stage they are in now.');
+ if(!(ADMIN||mgr()))return nod(head,'Only Admins and Managers can see this section.');
  if(!ACTALL){loadAllAct().then(()=>{if(tab==='appr')draw()});return nod(head,'Loading approval history…')}
  const q=APS.trim().toLowerCase(),rows=I.map(x=>({x,e:apprEv(x)})).filter(r=>r.e&&(!q||(r.x.name||'').toLowerCase().includes(q)||(rq(r.x).project_name||'').toLowerCase().includes(q))).sort((a,b)=>(b.e.at||'').localeCompare(a.e.at||''));
  const bar=`<div class="filters-bar"><div class="row" style="margin:0"><div class="filter-item" style="flex:0 1 280px"><label>Search campaign or project</label><input value="${E(APS)}" placeholder="Type and press Enter" onchange="APS=this.value;draw()"></div><span class="sp"></span><span class="m">${rows.length} campaign(s)</span><button class="clear-btn" onclick="ACTALL=null;draw()">↻ Reload</button></div></div>`;
@@ -963,14 +964,17 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const g=$('gm
 function amReload(){[AM,AB].forEach(s=>s.loaded=false);AFIN=null;if(AMT.includes(tab))amSched(amS(),0)}
 function amSched(S,ms){clearTimeout(S._t);S._t=setTimeout(()=>amFetch(S),ms==null?220:ms);if(!S.fixed){clearTimeout(FINT);FINT=setTimeout(finLoad,ms==null?220:ms)}}
 async function amFetch(S){S.busy=true;const my=++S.seq;
- let q=sb.from('campaign_master').select('*',{count:'exact'});
+ const mk=head=>{let q=sb.from('campaign_master').select('*',head?{count:'exact'}:undefined);
  if(S.fixed)q=q.eq('status',S.fixed);else{const st=[...S.f.status],re=st.includes('reactivated'),sv=st.filter(v=>v!=='reactivated');
   if(st.length){if(re&&sv.length)q=q.or(`status.in.(${sv.join(',')}),and(status.eq.active,reactivation_count.gt.0)`);else if(re)q=q.eq('status','active').gt('reactivation_count',0);else q=q.in('status',sv)}}
  ['zone','cluster','city','project_name','developer','owner_name','business_manager','ad_account'].forEach(k=>{if(S.f[k].size)q=q.in(k,[...S.f[k]])});
  const t=String(S.q||'').replace(/[%,()*\\]/g,' ').trim();if(t)q=q.or(['name','project_name','developer','owner_name','cluster'].map(c=>`${c}.ilike.%${t}%`).join(','));
- const{data,error,count}=await q.order('start_date',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).range(S.page*S.size,S.page*S.size+S.size-1);
- if(my!==S.seq)return;S.busy=false;
- if(error){toast(error.message);S.rows=[];S.total=0}else{S.rows=data||[];S.total=count||0}S.loaded=true;amPaint(S)}
+ return q.order('start_date',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).order('id')};
+ const first=await mk(true).range(0,999);if(my!==S.seq)return;
+ if(first.error){S.busy=false;toast(first.error.message);S.rows=[];S.total=0;S.loaded=true;return amPaint(S)}
+ let rows=first.data||[];const total=first.count||rows.length;
+ if(total>1000){const jobs=[];for(let o=1000;o<Math.min(total,30000);o+=1000)jobs.push(mk(false).range(o,o+999));const rs=await Promise.all(jobs);if(my!==S.seq)return;const bad=rs.find(r=>r.error);if(bad)toast(bad.error.message);rs.forEach(r=>{rows=rows.concat(r.data||[])})}
+ S.busy=false;S.rows=S.fixed?rows:[...rows.filter(m=>m.status==='active'),...rows.filter(m=>m.status!=='active')];S.total=total;S.loaded=true;amPaint(S)}
 async function amFacets(){const{data}=await sb.rpc('campaign_master_facets');if(data){AFAC=data;const p=$('am_pops');if(p)p.innerHTML=amPops(amS())}}
 const amFind=id=>[...AM.rows,...AB.rows,...(DET?[DET.m]:[])].find(m=>m&&m.id===id);
 
@@ -990,12 +994,15 @@ function amShell(S){const isB=!!S.fixed;
 function amPaint(S){if(amS()!==S||!AMT.includes(tab))return;
  SF.forEach(([k])=>amSync(S,k));
  const t=$('am_tbl');if(!t)return;t.innerHTML=S.loaded?amTable(S):'<div class="no-data">Loading campaigns…</div>';
- const c=$('am_cnt');if(c)c.textContent=S.loaded?`${S.total.toLocaleString('en-IN')} campaign(s)`:'';
- const pg=$('am_pg');if(pg){const a=S.page*S.size+1,b=Math.min(S.total,(S.page+1)*S.size);pg.innerHTML=S.loaded&&S.total>S.size?`<div class="row" style="margin:8px var(--s5) 0"><button class="clear-btn" ${S.page?'':'disabled'} onclick="amPg(-1)">← Previous</button><span class="m">${a}–${b} of ${S.total.toLocaleString('en-IN')}</span><button class="clear-btn" ${b<S.total?'':'disabled'} onclick="amPg(1)">Next →</button></div>`:''}
- amChips(S);amBulkBar()}
+ const c=$('am_cnt');if(c)c.textContent=S.loaded?`${S.total.toLocaleString('en-IN')} campaign(s)`+(S.fixed?'':` · ${S.rows.filter(m=>m.status==='active').length.toLocaleString('en-IN')} active`):'';
+  amChips(S);amBulkBar()}
 function amTable(S){const isB=!!S.fixed,can=canEditAll(),bt='style="height:26px;padding:0 9px;font-size:.66rem"';
  const act=m=>`<div class="row" style="margin:0;gap:4px;flex-wrap:nowrap"><button class="clear-btn" ${bt} onclick="amOpen('${m.id}')">View</button>${isB?(can?`<button class="btn-p" ${bt} onclick="amActDlg('${m.id}')">Activate</button>`:''):`<button class="clear-btn" ${bt} onclick="amStatusDlg('${m.id}')">Change Status</button>`}<button class="clear-btn" ${bt} onclick="amBudgetDlg('${m.id}')">Change Budget</button></div>`;
- return T([`<input type="checkbox" title="Select all on this page" onchange="amSelAll(this.checked)" ${S.rows.length&&S.rows.every(m=>BSEL.has(m.id))?'checked':''}>`,'Start Date','Status','Project Name','Campaign Name','Budget','Owner','Cluster','Actions'],S.rows.map(m=>[`<input type="checkbox" ${BSEL.has(m.id)?'checked':''} onchange="amSel('${m.id}',this.checked)">`,m.start_date?fdd(m.start_date+'T00:00:00'):'<span class="m">—</span>',mchip(m),E(m.project_name||'—'),`<a href="#" style="color:var(--gold);font-weight:600" onclick="amOpen('${m.id}');return false">${E(m.name)}</a>`,m.current_budget>0?inr(m.current_budget)+' <span class="m">/ day</span>':'<span class="m">—</span>',E(m.owner_name||'—'),E(m.cluster||'—'),act(m)]),'pf')}
+ const tb=(rows,g)=>T([`<input type="checkbox" data-g="${g}" title="Select all in this list" onchange="amSelAll(this.checked,'${g}')" ${rows.length&&rows.every(m=>BSEL.has(m.id))?'checked':''}>`,'Start Date','Status','Project Name','Campaign Name','Budget','Owner','Cluster','Actions'],rows.map(m=>[`<input type="checkbox" ${BSEL.has(m.id)?'checked':''} onchange="amSel('${m.id}',this.checked)">`,m.start_date?fdd(m.start_date+'T00:00:00'):'<span class="m">—</span>',mchip(m),E(m.project_name||'—'),`<a href="#" style="color:var(--gold);font-weight:600" onclick="amOpen('${m.id}');return false">${E(m.name)}</a>`,m.current_budget>0?inr(m.current_budget)+' <span class="m">/ day</span>':'<span class="m">—</span>',E(m.owner_name||'—'),E(m.cluster||'—'),act(m)]),'pf');
+ const A=S.rows.filter(m=>m.status==='active'),O=S.rows.filter(m=>m.status!=='active');
+ if(isB||!S.rows.length)return tb(S.rows,'');
+ const hd=(t,n,c)=>`<div style="padding:10px 16px;font-weight:700;font-size:.78rem;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--border)"><i style="width:8px;height:8px;border-radius:50%;background:${c}"></i>${t} <span class="m">${n.toLocaleString('en-IN')}</span></div>`;
+ return[[ 'Active campaigns',A,'a','#059669'],['Other campaigns',O,'o','#64748B']].filter(g=>g[1].length).map(([t,r,g,c])=>hd(t,r.length,c)+tb(r,g)).join('')}
 function amPg(d){const S=amS();S.page=Math.max(0,S.page+d);S.loaded=false;amPaint(S);amFetch(S);window.scrollTo({top:0})}
 
 /* ---------- filters (multi-select dropdowns, same look as the rest of the app) ---------- */
@@ -1155,8 +1162,9 @@ async function setupGo(id){const d={};['brief','content','setup'].forEach(k=>{co
 
 /* ---------- Bulk edit ---------- */
 const BSEL=new Set();
-function amSel(id,on){on?BSEL.add(id):BSEL.delete(id);amBulkBar();const h=document.querySelector('#am_tbl thead input'),r=amS().rows;if(h)h.checked=r.length>0&&r.every(m=>BSEL.has(m.id))}
-function amSelAll(on){amS().rows.forEach(m=>on?BSEL.add(m.id):BSEL.delete(m.id));document.querySelectorAll('#am_tbl tbody input[type=checkbox]').forEach(c=>c.checked=on);amBulkBar()}
+const amGrp=g=>amS().rows.filter(m=>g==='a'?m.status==='active':g==='o'?m.status!=='active':true);
+function amSel(id,on){on?BSEL.add(id):BSEL.delete(id);amBulkBar();document.querySelectorAll('#am_tbl thead input[data-g]').forEach(h=>{const r=amGrp(h.dataset.g);h.checked=r.length>0&&r.every(m=>BSEL.has(m.id))})}
+function amSelAll(on,g){const ids=new Set(amGrp(g).map(m=>m.id));ids.forEach(id=>on?BSEL.add(id):BSEL.delete(id));document.querySelectorAll('#am_tbl tbody input[type=checkbox]').forEach(c=>{const m=(c.getAttribute('onchange')||'').match(/amSel\('([^']+)'/);if(m&&ids.has(m[1]))c.checked=on});amBulkBar()}
 function amBulkBar(){const b=$('am_bulk');if(!b)return;const n=BSEL.size;b.innerHTML=n?`<div class="ftb"><b style="font-size:13px">${n} selected</b><button class="btn-p" onclick="amBulkDlg('budget')">Change Budget</button><button class="clear-btn" onclick="amBulkDlg('status')">Change Status</button>${canEditAll()?`<button class="btn-p" onclick="amBulkEdit()">✏️ Bulk Edit (any field)</button>`:''}<button class="clear-btn" onclick="BSEL.clear();amPaint(amS())">Clear selection</button></div>`:''}
 function amBulkDlg(kind){const n=BSEL.size;if(!n)return;if(n>500)return toast('Select at most 500 campaigns at a time');
  const body=kind==='budget'?`<div class="admin-edit-label" style="margin-top:12px">New daily budget (₹) for all ${n}</div><input class="admin-edit-select" id="bk_v" type="number" min="0" step="0.01">`:`<div class="admin-edit-label" style="margin-top:12px">New status for all ${n}</div><select class="admin-edit-select" id="bk_v">${[...STOPT,...(canEditAll()?[['completed','Completed']]:[])].map(([v,l])=>`<option value="${v}">${E(l)}</option>`).join('')}</select>`;
