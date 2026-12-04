@@ -3,285 +3,192 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#B9B4FF">
 <title>THORE — Operations</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Serif+Display&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#F5EFE3;--card:#FBF7ED;--card-line:rgba(60,45,20,0.10);
-    --border:rgba(60,45,20,0.10);--border-mid:rgba(60,45,20,0.16);--border-gold:rgba(169,121,59,0.35);
-    --gold:#A9793B;--gold-bright:#D7A54F;--gold-dim:rgba(169,121,59,0.12);--gold-glow:rgba(169,121,59,0.24);
-    --ink:#2A2420;--ink-sub:#5C554A;--ink-dim:#948C7C;
-    --stamp-red:#B5473C;--stamp-teal:#0E8272;
-    --radius:14px;--radius-lg:22px;--ease:cubic-bezier(0.4,0,0.2,1);
-  }
-  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-  html{scroll-behavior:smooth;}
-  body{
-    font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;
-    line-height:1.5;font-size:15px;position:relative;overflow-x:hidden;
-    padding-bottom:env(safe-area-inset-bottom);
-  }
-  /* faint ledger-paper texture */
-  body::before{
-    content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
-    background:
-      repeating-linear-gradient(180deg,transparent,transparent 27px,rgba(60,45,20,0.035) 28px),
-      radial-gradient(ellipse 55% 40% at 8% 4%,rgba(215,165,79,0.20) 0%,transparent 60%),
-      radial-gradient(ellipse 50% 40% at 96% 100%,rgba(169,121,59,0.14) 0%,transparent 60%);
-  }
-  .wrap{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px 48px;}
-
-  /* ── header ── */
-  header{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
-  .crest{
-    width:42px;height:42px;border-radius:10px;flex-shrink:0;
-    background:linear-gradient(135deg,var(--gold),var(--gold-bright));
-    display:flex;align-items:center;justify-content:center;
-    font-family:'DM Serif Display',serif;color:#2A1E0E;font-size:1.15rem;
-    box-shadow:0 4px 14px var(--gold-glow);
-  }
-  .h-text{display:flex;flex-direction:column;gap:1px;}
-  .h-title{font-family:'DM Serif Display',serif;font-size:1.4rem;color:var(--ink);letter-spacing:0.01em;line-height:1.1;}
-  .h-sub{font-size:0.68rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);}
-
-  /* ── folder tab switcher (signature element) ── */
-  .tabs{display:flex;gap:0;margin-bottom:0;position:relative;z-index:2;}
-  .tab{
-    flex:1;position:relative;padding:14px 10px 16px;background:rgba(255,255,255,0.35);
-    border:1.5px solid var(--border-mid);border-bottom:none;
-    border-radius:12px 12px 0 0;cursor:pointer;font-family:'Inter',sans-serif;
-    font-weight:700;font-size:0.86rem;color:var(--ink-dim);text-align:center;
-    transition:all 0.25s var(--ease);display:flex;align-items:center;justify-content:center;gap:7px;
-    touch-action:manipulation;min-height:48px;
-  }
-  .tab:first-child{margin-right:-1px;}
-  .tab .tab-ic{font-size:1.05rem;}
-  .tab.active{
-    background:var(--card);color:var(--gold);border-color:var(--border-gold);
-    box-shadow:0 -4px 14px rgba(169,121,59,0.10);
-    transform:translateY(1px);
-  }
-  .tab.active::after{
-    content:'';position:absolute;left:14px;right:14px;bottom:-1.5px;height:3px;
-    background:linear-gradient(90deg,var(--gold),var(--gold-bright));border-radius:3px;
-  }
-  .tab:not(.active):hover{color:var(--ink);background:rgba(255,255,255,0.55);}
-
-  /* ── the card (manila index-card motif) ── */
-  .card{
-    background:var(--card);border:1.5px solid var(--border-gold);border-radius:0 0 var(--radius-lg) var(--radius-lg);
-    box-shadow:0 18px 44px rgba(60,45,20,0.14),0 0 0 1px var(--border);
-    padding:22px 18px 20px;position:relative;overflow:hidden;
-  }
-  .card::before{
-    /* two punch-holes, like a filed card */
-    content:'';position:absolute;top:14px;left:50%;transform:translateX(-58px);
-    width:9px;height:9px;border-radius:50%;background:var(--bg);box-shadow:116px 0 0 var(--bg);
-    border:1px solid var(--border-mid);
-  }
-  .card-inner{margin-top:14px;}
-  .panel{display:none;}
-  .panel.show{display:block;animation:fileIn 0.32s var(--ease);}
-  @keyframes fileIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
-
-  .panel-title{font-family:'DM Serif Display',serif;font-size:1.18rem;color:var(--ink);margin-bottom:3px;}
-  .panel-desc{font-size:0.78rem;color:var(--ink-dim);margin-bottom:14px;}
-
-  /* ── flash caution note ── */
-  .flash-note{
-    display:flex;gap:9px;align-items:flex-start;padding:11px 13px;margin-bottom:18px;
-    background:var(--gold-dim);border:1px solid var(--border-gold);border-radius:10px;
-  }
-  .flash-note .ic{font-size:1.0rem;line-height:1.3;flex-shrink:0;}
-  .flash-note p{font-size:0.76rem;font-weight:600;color:#7A5A28;line-height:1.45;}
-
-  /* ── fields ── */
-  .field{margin-bottom:16px;position:relative;}
-  .field label{
-    display:flex;align-items:center;gap:6px;font-size:0.66rem;font-weight:700;color:var(--ink-sub);
-    letter-spacing:0.09em;text-transform:uppercase;margin-bottom:6px;
-  }
-  .field label .req{color:var(--stamp-red);}
-  .field input[type=text],.field select{
-    width:100%;padding:13px;background:#fff;border:1.5px solid var(--border-mid);
-    border-radius:10px;color:var(--ink);font-family:'Inter',sans-serif;font-size:16px;
-    outline:none;transition:all 0.15s var(--ease);-webkit-appearance:none;appearance:none;
-    min-height:48px;
-  }
-  .field select{
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23A9793B' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 12px center;padding-right:36px;
-  }
-  .field input:focus,.field select:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-dim);}
-  .hint{font-size:0.68rem;color:var(--ink-dim);margin-top:5px;}
-
-  /* ── searchable combobox ── */
-  .combo{position:relative;}
-  .combo-input-wrap{position:relative;}
-  .combo-input-wrap input{padding-right:34px;}
-  .combo-toggle{
-    position:absolute;right:10px;top:50%;transform:translateY(-50%);width:20px;height:20px;
-    display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:0.7rem;
-    pointer-events:none;transition:transform 0.15s var(--ease);
-  }
-  .combo.open .combo-toggle{transform:translateY(-50%) rotate(180deg);}
-  .combo.open.open-up .combo-toggle{transform:translateY(-50%) rotate(0deg);}
-  .combo-list{
-    position:absolute;top:calc(100% + 5px);left:0;right:0;max-height:min(230px,42vh);overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
-    background:#fff;border:1.5px solid var(--border-gold);border-radius:10px;
-    box-shadow:0 16px 38px rgba(60,45,20,0.22);z-index:40;display:none;
-  }
-  /* On short viewports / when the keyboard eats the space below,
-     flip the list to open upward from the input instead. */
-  .combo.open-up .combo-list{top:auto;bottom:calc(100% + 5px);}
-  .combo.open .combo-list{display:block;}
-  .combo-opt{
-    padding:13px;font-size:0.86rem;color:var(--ink-sub);cursor:pointer;
-    border-bottom:1px solid var(--border);transition:background 0.12s;
-    touch-action:manipulation;min-height:44px;display:flex;align-items:center;
-  }
-  .combo-opt:last-child{border-bottom:none;}
-  .combo-opt:hover,.combo-opt.hi{background:var(--gold-dim);color:var(--ink);}
-  .combo-opt.add-new{color:var(--stamp-teal);font-weight:700;background:rgba(14,130,114,0.06);}
-  .combo-opt.add-new:hover,.combo-opt.add-new.hi{background:rgba(14,130,114,0.14);}
-  .combo-empty{padding:13px;font-size:0.78rem;color:var(--ink-dim);font-style:italic;}
-  .combo-loading{padding:13px;font-size:0.78rem;color:var(--ink-dim);}
-  .new-badge{
-    display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:3px 9px;
-    background:rgba(14,130,114,0.10);color:var(--stamp-teal);border:1px solid rgba(14,130,114,0.28);
-    border-radius:20px;font-size:0.66rem;font-weight:700;letter-spacing:0.03em;
-  }
-
-  /* ── submit ── */
-  .submit-btn{
-    width:100%;padding:15px;margin-top:6px;background:linear-gradient(135deg,var(--gold),var(--gold-bright));
-    border:none;border-radius:12px;color:#2A1E0E;font-family:'Inter',sans-serif;font-weight:800;
-    font-size:0.92rem;letter-spacing:0.03em;cursor:pointer;box-shadow:0 6px 20px var(--gold-glow);
-    transition:all 0.15s var(--ease);touch-action:manipulation;min-height:50px;
-  }
-  .submit-btn:hover{filter:brightness(1.06);transform:translateY(-1px);}
-  .submit-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;filter:none;}
-  .form-status{min-height:20px;margin-top:10px;font-size:0.78rem;font-weight:600;text-align:center;}
-  .form-status.err{color:var(--stamp-red);}
-  .form-status.ok{color:var(--stamp-teal);}
-
-  /* ── stamp confirmation overlay ── */
-  .stamp-overlay{
-    position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;
-    background:rgba(42,32,20,0.35);backdrop-filter:blur(3px);opacity:0;visibility:hidden;
-    transition:opacity 0.2s,visibility 0.2s;
-  }
-  .stamp-overlay.show{opacity:1;visibility:visible;}
-  .stamp{
-    width:168px;height:168px;border-radius:50%;border:5px solid var(--stamp-teal);
-    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
-    color:var(--stamp-teal);background:rgba(251,247,237,0.96);
-    transform:rotate(-11deg) scale(0.5);opacity:0;
-  }
-  .stamp-overlay.show .stamp{animation:stampDown 0.5s cubic-bezier(0.2,1.4,0.5,1) forwards;}
-  @keyframes stampDown{
-    0%{transform:rotate(-11deg) scale(2.2);opacity:0;}
-    55%{transform:rotate(-11deg) scale(0.94);opacity:1;}
-    75%{transform:rotate(-11deg) scale(1.05);}
-    100%{transform:rotate(-11deg) scale(1);opacity:1;}
-  }
-  .stamp-word{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.15rem;letter-spacing:0.06em;}
-  .stamp-sub{font-family:'JetBrains Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;}
-
-  footer{position:relative;z-index:1;text-align:center;font-size:0.68rem;color:var(--ink-dim);padding:22px 16px 8px;}
-
-  @media(max-width:400px){
-    .h-title{font-size:1.2rem;}
-    .tab{font-size:0.78rem;padding:12px 6px 14px;}
-    .card{padding:18px 14px 16px;}
-  }
-  /* ── login screen ── */
-  .login-screen{display:none;align-items:center;justify-content:center;min-height:60vh;}
-  .login-card{
-    width:100%;background:var(--card);border:1.5px solid var(--border-gold);border-radius:var(--radius-lg);
-    box-shadow:0 18px 44px rgba(60,45,20,0.14),0 0 0 1px var(--border);padding:26px 20px;
-  }
-  .login-card .panel-title{text-align:center;}
-  .login-card .panel-desc{text-align:center;margin-bottom:20px;}
-  .app-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-size:0.76rem;color:var(--ink-dim);}
-  .app-topbar .who{font-weight:700;color:var(--ink-sub);}
-  .logout-link{color:var(--gold);font-weight:700;cursor:pointer;text-decoration:underline;touch-action:manipulation;}
+:root{--bg:#B9B4FF;--ink:#14122B;--paper:#FFFDF5;--sun:#FFD23F;--pink:#FF5C8A;--mint:#3DDC97;--blue:#4D7CFF;--ac:var(--blue);--sh:5px 5px 0 var(--ink);}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Bricolage Grotesque',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:15px;line-height:1.45;overflow-x:hidden;padding-bottom:env(safe-area-inset-bottom);}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(var(--ink) 1.3px,transparent 1.6px) 0 0/24px 24px;opacity:.13;}
+body.party{animation:hue 3s linear infinite;}
+@keyframes hue{to{filter:hue-rotate(360deg);}}
+.wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 40px;}
+/* floating stickers: poke them */
+.deco{position:fixed;z-index:0;font-size:2rem;cursor:pointer;user-select:none;animation:bob 5s ease-in-out infinite;transition:transform .2s;}
+.deco:hover{transform:scale(1.3) rotate(12deg);}
+.deco.pop{animation:none;transform:scale(0);opacity:0;transition:all .3s;}
+@keyframes bob{50%{transform:translateY(-14px) rotate(8deg);}}
+/* header + mascot */
+header{display:flex;align-items:flex-end;gap:10px;margin-bottom:20px;}
+#mascot{width:78px;height:78px;flex-shrink:0;cursor:pointer;animation:idle 3s ease-in-out infinite;}
+#mascot svg{width:100%;height:100%;overflow:visible;}
+@keyframes idle{50%{transform:translateY(-4px) rotate(-3deg);}}
+.eye{animation:blink 4.5s infinite;transform-box:fill-box;transform-origin:center;}
+@keyframes blink{0%,94%,100%{transform:scaleY(1);}97%{transform:scaleY(.1);}}
+.m{display:none;}#mascot .m-idle{display:inline;}
+#mascot[data-mood=happy] .m-idle,#mascot[data-mood=sad] .m-idle{display:none;}
+#mascot[data-mood=happy] .m-happy,#mascot[data-mood=sad] .m-sad{display:inline;}
+#mascot[data-mood=happy]{animation:hop .5s 3;}
+#mascot[data-mood=sad]{animation:shake .4s 2;}
+#mascot.spin{animation:spin .8s;}
+@keyframes hop{50%{transform:translateY(-18px) scale(1.08);}}
+@keyframes shake{25%{transform:translateX(-6px) rotate(-6deg);}75%{transform:translateX(6px) rotate(6deg);}}
+@keyframes spin{to{transform:rotate(360deg) scale(1.15);}}
+.bubble{position:relative;flex:1;background:var(--paper);border:3px solid var(--ink);border-radius:18px 18px 18px 4px;padding:9px 13px;box-shadow:var(--sh);font-weight:600;font-size:.85rem;min-height:56px;display:flex;align-items:center;}
+.bubble.bump{animation:bump .3s;}
+@keyframes bump{50%{transform:scale(1.04) rotate(-1deg);}}
+.title{font-weight:800;font-size:1.55rem;letter-spacing:-.02em;line-height:1;margin-bottom:14px;text-shadow:3px 3px 0 var(--paper);}
+.title small{display:block;font-size:.72rem;font-weight:700;letter-spacing:0;margin-top:4px;text-shadow:none;}
+/* topbar */
+.app-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;font-size:.8rem;font-weight:700;}
+.chip{background:var(--paper);border:2.5px solid var(--ink);border-radius:99px;padding:4px 12px;box-shadow:3px 3px 0 var(--ink);}
+.chip.rank{background:var(--sun);}
+.logout-link{cursor:pointer;text-decoration:underline wavy var(--pink);text-underline-offset:4px;touch-action:manipulation;}
+/* tab switch */
+.tabs{position:relative;display:flex;background:var(--paper);border:3px solid var(--ink);border-radius:99px;padding:4px;box-shadow:var(--sh);margin-bottom:18px;}
+.pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:var(--ac);border:3px solid var(--ink);border-radius:99px;transition:transform .4s cubic-bezier(.3,1.6,.5,1),background .3s;}
+.tabs[data-on=employee] .pill{transform:translateX(100%);}
+.tab{position:relative;flex:1;border:none;background:none;font:inherit;font-weight:800;font-size:.9rem;padding:11px 6px;min-height:48px;cursor:pointer;color:var(--ink);transition:color .3s;touch-action:manipulation;}
+.tab.active{color:#fff;text-shadow:1px 1px 0 var(--ink);}
+.tab:active{transform:scale(.94);}
+/* card */
+.card,.login-card{position:relative;background:var(--paper);border:3px solid var(--ink);border-radius:26px;box-shadow:8px 8px 0 var(--ink);padding:22px 18px 20px;}
+.card::before{content:'';position:absolute;left:18px;right:18px;top:-3px;height:12px;background:var(--ac);border:3px solid var(--ink);border-radius:0 0 12px 12px;border-top:none;transition:background .3s;}
+.panel{display:none;}
+.panel.show{display:block;animation:flip .45s cubic-bezier(.3,1.5,.5,1);transform-origin:top center;}
+@keyframes flip{from{opacity:0;transform:perspective(600px) rotateX(-25deg) translateY(10px);}}
+.panel-title{font-weight:800;font-size:1.35rem;letter-spacing:-.02em;margin:8px 0 3px;}
+.panel-desc{font-size:.8rem;color:#4b4770;margin-bottom:14px;}
+.flash-note{display:flex;gap:9px;padding:10px 12px;margin-bottom:18px;background:var(--sun);border:2.5px dashed var(--ink);border-radius:12px;transform:rotate(-.7deg);}
+.flash-note p{font-size:.76rem;font-weight:600;}
+.field{margin-bottom:16px;position:relative;}
+.field label{display:block;font-size:.82rem;font-weight:800;margin-bottom:6px;}
+.req{color:var(--pink);}
+.field input[type=text],.field input[type=password],.field select{width:100%;padding:12px 13px;background:#fff;border:3px solid var(--ink);border-radius:14px;color:var(--ink);font:inherit;font-weight:500;font-size:16px;min-height:50px;outline:none;-webkit-appearance:none;appearance:none;transition:transform .15s,box-shadow .15s;}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2314122B' stroke-width='3.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px;}
+.field input:focus,.field select:focus{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ac);}
+.combo-input-wrap{position:relative;}
+.combo-input-wrap input{padding-right:36px!important;}
+.combo-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:.8rem;transition:transform .2s;}
+.combo.open .combo-toggle{transform:translateY(-50%) rotate(180deg);}
+.combo.open.open-up .combo-toggle{transform:translateY(-50%);}
+.combo-list{position:absolute;top:calc(100% + 6px);left:0;right:0;max-height:min(230px,42vh);overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:var(--sh);z-index:40;display:none;}
+.combo.open-up .combo-list{top:auto;bottom:calc(100% + 6px);}
+.combo.open .combo-list{display:block;animation:drop .2s cubic-bezier(.3,1.6,.5,1);}
+@keyframes drop{from{opacity:0;transform:scale(.95) translateY(-6px);}}
+.combo-opt{padding:12px 13px;font-weight:600;font-size:.88rem;cursor:pointer;border-bottom:2px solid #ebe8ff;min-height:44px;display:flex;align-items:center;touch-action:manipulation;}
+.combo-opt:last-child{border-bottom:none;}
+.combo-opt:hover,.combo-opt.hi{background:var(--sun);}
+.combo-opt.add-new{background:var(--mint);font-weight:800;}
+.combo-empty,.combo-loading{padding:13px;font-size:.8rem;color:#6b668f;font-style:italic;}
+.new-badge{display:inline-block;margin-top:7px;padding:3px 10px;background:var(--mint);border:2.5px solid var(--ink);border-radius:99px;font-size:.72rem;font-weight:800;animation:sticker .4s cubic-bezier(.3,1.8,.5,1);}
+@keyframes sticker{from{transform:scale(0) rotate(-30deg);}}
+.submit-btn{width:100%;margin-top:6px;padding:15px;min-height:54px;background:var(--ac);color:#fff;text-shadow:1px 1px 0 var(--ink);border:3px solid var(--ink);border-radius:16px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;box-shadow:var(--sh);transition:transform .08s,box-shadow .08s,background .3s;touch-action:manipulation;}
+.submit-btn:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink);}
+.submit-btn:active{transform:translate(5px,5px);box-shadow:0 0 0 var(--ink);}
+.submit-btn:disabled{opacity:.6;cursor:wait;animation:wob .6s infinite;}
+@keyframes wob{50%{transform:rotate(1deg) scale(.99);}}
+.form-status{min-height:22px;margin-top:12px;font-size:.82rem;font-weight:700;text-align:center;}
+.form-status.err{color:#c4194a;}.form-status.ok{color:#0a7a4b;}
+.stamp-overlay{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:rgba(20,18,43,.4);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;pointer-events:none;}
+.stamp-overlay.show{opacity:1;visibility:visible;}
+.stamp{width:190px;height:190px;display:flex;align-items:center;justify-content:center;flex-direction:column;background:var(--sun);border:5px solid var(--ink);border-radius:46% 54% 50% 50%/52% 46% 54% 48%;box-shadow:8px 8px 0 var(--ink);transform:rotate(-11deg) scale(.4);opacity:0;}
+.stamp-overlay.show .stamp{animation:stampDown .55s cubic-bezier(.2,1.4,.5,1) forwards;}
+@keyframes stampDown{0%{transform:rotate(-11deg) scale(2.4);opacity:0;}60%{transform:rotate(-11deg) scale(.92);opacity:1;}100%{transform:rotate(-11deg) scale(1);opacity:1;}}
+.stamp-word{font-weight:800;font-size:2rem;letter-spacing:-.02em;}
+.stamp-sub{font-weight:700;font-size:.8rem;}
+.cf{position:fixed;z-index:600;width:10px;height:14px;pointer-events:none;border:2px solid var(--ink);animation:cf 1.1s cubic-bezier(.2,.8,.4,1) forwards;}
+@keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0;}}
+footer{text-align:center;font-size:.72rem;font-weight:700;padding:22px 16px 6px;}
+.login-screen{display:none;align-items:center;justify-content:center;min-height:50vh;}
+.login-card{width:100%;}
+.login-card .panel-title,.login-card .panel-desc{text-align:center;}
+@media(max-width:400px){.title{font-size:1.25rem;}#mascot{width:64px;height:64px;}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important;}}
 </style>
 </head>
 <body>
+<span class="deco" style="top:12%;left:3%">🗂️</span>
+<span class="deco" style="top:30%;right:3%;animation-delay:-1s">🧾</span>
+<span class="deco" style="bottom:22%;left:2%;animation-delay:-2s">🔑</span>
+<span class="deco" style="bottom:8%;right:4%;animation-delay:-3s">🏢</span>
 
 <div class="wrap">
   <header>
-    <div class="crest">T</div>
-    <div class="h-text">
-      <div class="h-title">THORE Operations</div>
-      <div class="h-sub">Master Data Desk</div>
+    <div id="mascot" data-mood="idle" title="Poke me">
+      <svg viewBox="0 0 80 80">
+        <path d="M40 16V7" stroke="#14122B" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="40" cy="6" r="5" fill="#FF5C8A" stroke="#14122B" stroke-width="3.5"/>
+        <rect x="6" y="15" width="68" height="60" rx="22" fill="#FFD23F" stroke="#14122B" stroke-width="4"/>
+        <circle cx="16" cy="55" r="5" fill="#FF5C8A" opacity=".7"/><circle cx="64" cy="55" r="5" fill="#FF5C8A" opacity=".7"/>
+        <circle class="eye" cx="28" cy="39" r="10" fill="#fff" stroke="#14122B" stroke-width="3.5"/>
+        <circle class="eye" cx="52" cy="39" r="10" fill="#fff" stroke="#14122B" stroke-width="3.5"/>
+        <circle id="pupL" cx="28" cy="39" r="4.5" fill="#14122B"/><circle id="pupR" cx="52" cy="39" r="4.5" fill="#14122B"/>
+        <path class="m m-idle" d="M30 59q10 6 20 0" fill="none" stroke="#14122B" stroke-width="4" stroke-linecap="round"/>
+        <path class="m m-happy" d="M27 56q13 17 26 0z" fill="#fff" stroke="#14122B" stroke-width="4" stroke-linejoin="round"/>
+        <path class="m m-sad" d="M30 64q10-9 20 0" fill="none" stroke="#14122B" stroke-width="4" stroke-linecap="round"/>
+      </svg>
     </div>
+    <div class="bubble" id="bubble">Hi! I'm Stampy. Sign in and let's file some paper.</div>
   </header>
+  <div class="title" id="logo" style="cursor:pointer">THORE Operations<small>Master Data Desk · tap the title for a surprise</small></div>
 
   <!-- LOGIN -->
   <div class="login-screen" id="loginScreen">
     <div class="login-card">
-      <div class="panel-title">Admin Sign In</div>
-      <div class="panel-desc">Master Data Desk is restricted to Admin accounts. Use your usual dashboard credentials.</div>
+      <div class="panel-title">Admin sign in</div>
+      <div class="panel-desc">Master Data Desk is for Admin accounts only. Use your usual dashboard credentials.</div>
       <div class="field">
         <label>Email <span class="req">*</span></label>
-        <input type="text" id="login-email" placeholder="you@thore.example" autocomplete="username" inputmode="email">
+        <input type="text" id="login-email" placeholder="you@thore.example" autocomplete="username" inputmode="email" data-say="Email first. I won't peek. 👀">
       </div>
       <div class="field">
         <label>Password <span class="req">*</span></label>
-        <input type="password" id="login-pass" placeholder="Enter password" autocomplete="current-password">
+        <input type="password" id="login-pass" placeholder="Enter password" autocomplete="current-password" data-say="Shh, I'm looking away now. 🙈">
       </div>
-      <button class="submit-btn" id="login-btn" onclick="login()">🔐 Sign In</button>
+      <button class="submit-btn" id="login-btn" onclick="login()">🔐 Sign in</button>
       <div class="form-status" id="login-status"></div>
     </div>
   </div>
 
-  <!-- APP (admin-only content) -->
-  <div id="appContent" style="display:none;">
+  <!-- APP -->
+  <div id="appContent" style="display:none;" data-p="project">
   <div class="app-topbar">
-    <div class="who" id="whoami"></div>
+    <div class="chip" id="whoami"></div>
+    <div class="chip rank" id="streak">🗃️ Filed today: 0</div>
     <div class="logout-link" onclick="logout()">Log out</div>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" id="tabProject" onclick="switchPanel('project')"><span class="tab-ic">📁</span> Add Project</button>
-    <button class="tab" id="tabEmployee" onclick="switchPanel('employee')"><span class="tab-ic">🧑‍💼</span> Add Employee</button>
+  <div class="tabs" id="tabs" data-on="project">
+    <div class="pill"></div>
+    <button class="tab active" id="tabProject" onclick="switchPanel('project')">📁 Add project</button>
+    <button class="tab" id="tabEmployee" onclick="switchPanel('employee')">🧑‍💼 Add employee</button>
   </div>
 
   <div class="card">
-    <div class="card-inner">
-
       <!-- ADD PROJECT -->
       <div class="panel show" id="panelProject">
         <div class="panel-title">File a new project</div>
-        <div class="panel-desc">Adds a row to <strong>Project Master</strong> — it'll appear in every project dropdown across the Friday Lineup form and dashboards right after.</div>
-
-        <div class="flash-note">
-          <div class="ic">✍️</div>
-          <p>Please add new names carefully — check spelling, case, and stray whitespace before submitting. This becomes the exact name used everywhere downstream.</p>
-        </div>
-
+        <div class="panel-desc">Adds a row to <strong>Project Master</strong>. It shows up in every project dropdown across the Friday Lineup form and dashboards right after.</div>
+        <div class="flash-note"><span>✍️</span><p>Check spelling, case and stray spaces before filing. This becomes the exact name used everywhere downstream.</p></div>
         <form id="formProject" onsubmit="return false;">
           <div class="field">
-            <label>Project Name <span class="req">*</span></label>
-            <input type="text" id="pj-name" placeholder="e.g. Skyline Meridian" autocomplete="off">
+            <label>Project name <span class="req">*</span></label>
+            <input type="text" id="pj-name" placeholder="e.g. Skyline Meridian" autocomplete="off" data-say="Spell it like it'll be on a billboard. 🪧">
           </div>
-
           <div class="field combo" id="combo-dev">
-            <label>Developer Name <span class="req">*</span></label>
+            <label>Developer name <span class="req">*</span></label>
             <div class="combo-input-wrap">
-              <input type="text" id="pj-dev-input" placeholder="Search or type developer name…" autocomplete="off">
+              <input type="text" id="pj-dev-input" placeholder="Search or type developer name…" autocomplete="off" data-say="Pick a developer, or type a brand-new one!">
               <div class="combo-toggle">▾</div>
             </div>
             <div class="combo-list" id="pj-dev-list"></div>
             <div id="pj-dev-newbadge"></div>
           </div>
-
-          <button class="submit-btn" id="pj-submit" onclick="submitProject()">📁 File Project</button>
+          <button class="submit-btn" id="pj-submit" onclick="submitProject()">📁 File project</button>
           <div class="form-status" id="pj-status"></div>
         </form>
       </div>
@@ -289,77 +196,59 @@
       <!-- ADD EMPLOYEE -->
       <div class="panel" id="panelEmployee">
         <div class="panel-title">File a new employee</div>
-        <div class="panel-desc">Adds a row to <strong>Employee Master</strong> — drives dashboard scoping, so double-check the hierarchy before filing.</div>
-
-        <div class="flash-note">
-          <div class="ic">✍️</div>
-          <p>Please add new names carefully — check spelling, case, and stray whitespace before submitting. This becomes the exact name used everywhere downstream.</p>
-        </div>
-
+        <div class="panel-desc">Adds a row to <strong>Employee Master</strong>. It drives dashboard scoping, so double-check the hierarchy.</div>
+        <div class="flash-note"><span>✍️</span><p>Check spelling, case and stray spaces before filing. This becomes the exact name used everywhere downstream.</p></div>
         <form id="formEmployee" onsubmit="return false;">
           <div class="field">
-            <label>Employee Name <span class="req">*</span></label>
-            <input type="text" id="em-name" placeholder="e.g. Rohit Kadam" autocomplete="off">
+            <label>Employee name <span class="req">*</span></label>
+            <input type="text" id="em-name" placeholder="e.g. Rohit Kadam" autocomplete="off" data-say="A new teammate! Full name, please. 🎉">
           </div>
-
           <div class="field combo" id="combo-tl">
-            <label>Team Lead <span class="req">*</span></label>
+            <label>Team lead <span class="req">*</span></label>
             <div class="combo-input-wrap">
-              <input type="text" id="em-tl-input" placeholder="Search or type team lead…" autocomplete="off">
+              <input type="text" id="em-tl-input" placeholder="Search or type team lead…" autocomplete="off" data-say="Level 1 boss: the Team Lead.">
               <div class="combo-toggle">▾</div>
             </div>
             <div class="combo-list" id="em-tl-list"></div>
             <div id="em-tl-newbadge"></div>
           </div>
-
           <div class="field combo" id="combo-mgr">
             <label>Manager <span class="req">*</span></label>
             <div class="combo-input-wrap">
-              <input type="text" id="em-mgr-input" placeholder="Search or type manager…" autocomplete="off">
+              <input type="text" id="em-mgr-input" placeholder="Search or type manager…" autocomplete="off" data-say="Level 2 boss: the Manager.">
               <div class="combo-toggle">▾</div>
             </div>
             <div class="combo-list" id="em-mgr-list"></div>
             <div id="em-mgr-newbadge"></div>
           </div>
-
           <div class="field combo" id="combo-pnl">
-            <label>PNL Head <span class="req">*</span></label>
+            <label>PNL head <span class="req">*</span></label>
             <div class="combo-input-wrap">
-              <input type="text" id="em-pnl-input" placeholder="Search or type PNL head…" autocomplete="off">
+              <input type="text" id="em-pnl-input" placeholder="Search or type PNL head…" autocomplete="off" data-say="Level 3 boss: the PNL Head. Almost there!">
               <div class="combo-toggle">▾</div>
             </div>
             <div class="combo-list" id="em-pnl-list"></div>
             <div id="em-pnl-newbadge"></div>
           </div>
-
           <div class="field">
             <label>Cluster <span class="req">*</span></label>
-            <select id="em-cluster">
+            <select id="em-cluster" data-say="Which city do they conquer? 🗺️">
               <option value="">Select cluster…</option>
-              <option>Bangalore</option>
-              <option>Hyderabad</option>
-              <option>Mumbai</option>
-              <option>Pune East</option>
-              <option>Pune West</option>
-              <option>Kolkata</option>
+              <option>Bangalore</option><option>Hyderabad</option><option>Mumbai</option>
+              <option>Pune East</option><option>Pune West</option><option>Kolkata</option>
             </select>
           </div>
-
           <div class="field">
             <label>Status <span class="req">*</span></label>
-            <select id="em-status">
+            <select id="em-status" data-say="Active means they show up on dashboards.">
               <option value="">Select status…</option>
-              <option>Active</option>
-              <option>Inactive</option>
+              <option>Active</option><option>Inactive</option>
             </select>
           </div>
-
-          <button class="submit-btn" id="em-submit" onclick="submitEmployee()">🧑‍💼 File Employee</button>
+          <button class="submit-btn" id="em-submit" onclick="submitEmployee()">🧑‍💼 File employee</button>
           <div class="form-status" id="em-status-msg"></div>
         </form>
       </div>
-
-    </div>
   </div>
   </div><!-- #appContent -->
 
@@ -369,15 +258,13 @@
 <div class="stamp-overlay" id="stampOverlay">
   <div class="stamp">
     <div class="stamp-word" id="stampWord">FILED</div>
-    <div class="stamp-sub">Master Data</div>
+    <div class="stamp-sub">Master data</div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 // Legacy GAS store — UNCHANGED, still fired on every submit below.
-// Kept purely because you use it for a separate purpose; nothing
-// on this page reads FROM it any more (that's now Supabase).
 const GAS_URL='https://script.google.com/macros/s/AKfycbwL4V1nCL4M-BAMbHX0Wupfa_2mxaJXrb_p9japd1ZdAkesb4BUumSJBFGH54js7pe3/exec';
 
 const SUPABASE_URL      = 'https://ivetvywbdewkkqbazjxu.supabase.co';
@@ -393,12 +280,55 @@ if(window.supabase&&typeof window.supabase.createClient==='function'){
 let opsData={developers:[],teamLeads:[],managers:[],pnlHeads:[]},opsLoaded=false;
 let currentProfile=null;
 
-// ── AUTH GATE — Admin/MD-CEO only. Everyone else is signed back out
-// immediately; RLS would block their writes anyway, but this gives a
-// clear message instead of a confusing dead form. ──
-function setLoginStatus(msg,cls){const el=document.getElementById('login-status');el.textContent=msg;el.className='form-status'+(cls?' '+cls:'');}
-function showLogin(){document.getElementById('loginScreen').style.display='flex';document.getElementById('appContent').style.display='none';}
-function showApp(){document.getElementById('loginScreen').style.display='none';document.getElementById('appContent').style.display='block';document.getElementById('whoami').textContent=currentProfile.full_name+' · '+currentProfile.role;}
+// ══ FUN LAYER: mascot, confetti, streak, easter eggs ══
+const $=id=>document.getElementById(id);
+const mascot=$('mascot');
+let moodTimer;
+function say(msg,mood){
+  const b=$('bubble');b.textContent=msg;b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');
+  if(mood){mascot.dataset.mood=mood;clearTimeout(moodTimer);moodTimer=setTimeout(()=>mascot.dataset.mood='idle',2600);}
+}
+document.addEventListener('pointermove',e=>{
+  const r=mascot.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const a=Math.atan2(e.clientY-cy,e.clientX-cx),d=Math.min(3.5,Math.hypot(e.clientX-cx,e.clientY-cy)/40);
+  ['pupL','pupR'].forEach(id=>$(id).style.transform=`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px)`);
+});
+document.addEventListener('focusin',e=>{const s=e.target.dataset&&e.target.dataset.say;if(s)say(s);});
+const COLORS=['#FF5C8A','#FFD23F','#3DDC97','#4D7CFF','#fff'];
+function confetti(x,y,n=44){
+  for(let i=0;i<n;i++){
+    const c=document.createElement('span');c.className='cf';
+    c.style.cssText=`left:${x}px;top:${y}px;background:${COLORS[i%5]};border-radius:${i%3?'2px':'50%'};--dx:${(Math.random()-.5)*340}px;--dy:${(Math.random()-.8)*300+120}px;--r:${Math.random()*900-450}deg`;
+    document.body.appendChild(c);setTimeout(()=>c.remove(),1200);
+  }
+}
+const QUIPS=['Fun fact: every dropdown here was typed by a human. Respect. 🫡','Paper cuts: 0. Spreadsheet cuts: countless.','I run on pure data and mild panic.','Somewhere, a dashboard just got happier. 📈','Typos are just spicy data. Please don’t.','Stand up. Stretch. Then file more. 🧘'];
+let qi=0,logoClicks=0;
+$('logo').addEventListener('click',e=>{
+  say(QUIPS[qi++%QUIPS.length],'happy');confetti(e.clientX,e.clientY,18);
+  if(++logoClicks%5===0){mascot.classList.add('spin');setTimeout(()=>mascot.classList.remove('spin'),800);say('WHEEEEE! 🌀','happy');}
+});
+mascot.addEventListener('click',e=>{say(['Hey! Watch the antenna! 📡','Boop received. 🤖','I am working, I swear.'][Math.floor(Math.random()*3)],'happy');confetti(e.clientX,e.clientY,12);});
+document.querySelectorAll('.deco').forEach(d=>d.addEventListener('click',e=>{
+  confetti(e.clientX,e.clientY,20);d.classList.add('pop');setTimeout(()=>{d.classList.remove('pop');},2500);say('Pop! You found a sticker. ✨','happy');
+}));
+let kseq=[],KON=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+document.addEventListener('keydown',e=>{
+  kseq.push(e.key);kseq=kseq.slice(-10);
+  if(kseq.join()===KON.join()){document.body.classList.toggle('party');confetti(innerWidth/2,innerHeight/2,90);say('PARTY MODE '+(document.body.classList.contains('party')?'ON':'OFF')+' 🪩','happy');}
+});
+const RANKS=[[0,'Fresh intern'],[1,'Rookie clerk'],[3,'Paper pusher'],[5,'Filing ninja'],[10,'Master of records']];
+let filed=0;
+function bumpFiled(){
+  filed++;const r=RANKS.filter(x=>filed>=x[0]).pop()[1];
+  $('streak').textContent='🗃️ Filed today: '+filed+' · '+r;
+  if(RANKS.some(x=>x[0]===filed&&filed>0))say('Rank up: '+r+'! 🏅','happy');
+}
+
+// ── AUTH GATE — Admin/MD-CEO only. ──
+function setLoginStatus(msg,cls){const el=$('login-status');el.textContent=msg;el.className='form-status'+(cls?' '+cls:'');if(cls==='err')say(msg,'sad');}
+function showLogin(){$('loginScreen').style.display='flex';$('appContent').style.display='none';}
+function showApp(){$('loginScreen').style.display='none';$('appContent').style.display='block';$('whoami').textContent=currentProfile.full_name+' · '+currentProfile.role;say('Welcome back, '+currentProfile.full_name.split(' ')[0]+'! What are we filing?','happy');}
 
 async function checkSession(){
   if(!supabaseClient){showLogin();setLoginStatus('Database connection not available. Please refresh the page.','err');return;}
@@ -420,10 +350,10 @@ async function afterAuth(){
 }
 
 async function login(){
-  const email=document.getElementById('login-email').value.trim();
-  const pass=document.getElementById('login-pass').value;
+  const email=$('login-email').value.trim();
+  const pass=$('login-pass').value;
   if(!email||!pass){setLoginStatus('Enter email and password.','err');return;}
-  document.getElementById('login-btn').disabled=true;setLoginStatus('Signing in…');
+  $('login-btn').disabled=true;setLoginStatus('Signing in…');
   try{
     if(!supabaseClient)throw new Error('Database connection not available. Please refresh the page.');
     const {error}=await supabaseClient.auth.signInWithPassword({email,password:pass});
@@ -432,31 +362,34 @@ async function login(){
   }catch(err){
     setLoginStatus(err.message||'Invalid credentials','err');
   }finally{
-    document.getElementById('login-btn').disabled=false;
+    $('login-btn').disabled=false;
   }
 }
 
 async function logout(){
   await supabaseClient.auth.signOut();
   currentProfile=null;
-  showLogin();
+  showLogin();say('See you soon! I will guard the filing cabinet. 🗄️');
 }
 
 function switchPanel(which){
-  document.getElementById('tabProject').classList.toggle('active',which==='project');
-  document.getElementById('tabEmployee').classList.toggle('active',which==='employee');
-  document.getElementById('panelProject').classList.toggle('show',which==='project');
-  document.getElementById('panelEmployee').classList.toggle('show',which==='employee');
+  $('tabProject').classList.toggle('active',which==='project');
+  $('tabEmployee').classList.toggle('active',which==='employee');
+  $('panelProject').classList.toggle('show',which==='project');
+  $('panelEmployee').classList.toggle('show',which==='employee');
+  $('tabs').dataset.on=which;
+  const ac=$('appContent');ac.dataset.p=which;
+  ac.style.setProperty('--ac',which==='project'?'var(--blue)':'var(--pink)');
   closeAllCombos();
+  say(which==='project'?'Projects! Buildings, but on paper. 🏗️':'New people! Hierarchy time. 🧑‍💼');
 }
 
-// ── LOAD MASTER DATA — now from Supabase (profiles + employee_master
-// for names, project_master for developers), not GAS. ──
+// ── LOAD MASTER DATA — from Supabase ──
 async function loadOpsData(){
   if(!supabaseClient){
     opsLoaded=true;
     ['pj-dev','em-tl','em-mgr','em-pnl'].forEach(id=>{
-      document.getElementById(id+'-list').innerHTML='<div class="combo-empty">Couldn\'t load existing names — you can still type one.</div>';
+      $(id+'-list').innerHTML='<div class="combo-empty">Couldn\'t load existing names — you can still type one.</div>';
     });
     return;
   }
@@ -483,20 +416,20 @@ async function loadOpsData(){
   }catch(err){
     opsLoaded=true;
     ['pj-dev','em-tl','em-mgr','em-pnl'].forEach(id=>{
-      document.getElementById(id+'-list').innerHTML='<div class="combo-empty">Network error loading names — you can still type one.</div>';
+      $(id+'-list').innerHTML='<div class="combo-empty">Network error loading names — you can still type one.</div>';
     });
   }
 }
 
 // ── searchable combobox ──
-const comboState={}; // id -> {values:[], filtered:[], hiIndex:-1}
+const comboState={};
 function renderComboList(id,values){
   comboState[id]={values,filtered:values,hiIndex:-1};
   filterCombo(id,'');
 }
 function filterCombo(id,query){
   const st=comboState[id];
-  const listEl=document.getElementById(id+'-list');
+  const listEl=$(id+'-list');
   if(!st){listEl.innerHTML='<div class="combo-loading">Loading names…</div>';return;}
   const q=query.trim().toLowerCase();
   const filtered=q?st.values.filter(v=>v.toLowerCase().includes(q)):st.values;
@@ -514,30 +447,24 @@ function filterCombo(id,query){
   listEl.innerHTML=html||'<div class="combo-empty">No matches — try a different search.</div>';
 }
 function pickCombo(id,value){
-  document.getElementById(id+'-input').value=value;
+  $(id+'-input').value=value;
   closeCombo(id);
   const st=comboState[id];
   const isNew=st&&!st.values.some(v=>v.toLowerCase()===value.toLowerCase());
-  const badge=document.getElementById(id+'-newbadge');
-  badge.innerHTML=isNew&&value?`<span class="new-badge">✨ New — will be added to master data</span>`:'';
+  $(id+'-newbadge').innerHTML=isNew&&value?`<span class="new-badge">✨ New — will be added to master data</span>`:'';
+  if(isNew&&value)say('Ooh, a brand-new name! Fresh data. 🌱','happy');
 }
 function openCombo(id){
-  const el=document.getElementById('combo-'+comboShort(id));
+  const el=$('combo-'+comboShort(id));
   el.classList.add('open');
   positionCombo(el,id);
 }
-function closeCombo(id){
-  document.getElementById('combo-'+comboShort(id)).classList.remove('open');
-}
-function closeAllCombos(){
-  document.querySelectorAll('.combo.open').forEach(c=>c.classList.remove('open'));
-}
+function closeCombo(id){$('combo-'+comboShort(id)).classList.remove('open');}
+function closeAllCombos(){document.querySelectorAll('.combo.open').forEach(c=>c.classList.remove('open'));}
 function comboShort(id){return id.replace(/^(pj|em)-/,'').replace('-input','');}
 
-// On a short/keyboard-covered mobile viewport there may not be room
-// below the input for the dropdown — flip it to open upward instead.
 function positionCombo(comboEl,id){
-  const input=document.getElementById(id+'-input');
+  const input=$(id+'-input');
   const rect=input.getBoundingClientRect();
   const spaceBelow=window.innerHeight-rect.bottom;
   const needed=Math.min(230,window.innerHeight*0.42);
@@ -545,10 +472,10 @@ function positionCombo(comboEl,id){
 }
 
 ['pj-dev','em-tl','em-mgr','em-pnl'].forEach(id=>{
-  const input=document.getElementById(id+'-input');
+  const input=$(id+'-input');
   input.addEventListener('focus',()=>{openCombo(id);filterCombo(id,input.value);});
   input.addEventListener('input',()=>{openCombo(id);filterCombo(id,input.value);
-    const badge=document.getElementById(id+'-newbadge');if(badge)badge.innerHTML='';
+    const badge=$(id+'-newbadge');if(badge)badge.innerHTML='';
   });
   input.addEventListener('keydown',e=>{
     const st=comboState[id];if(!st)return;
@@ -575,27 +502,26 @@ window.addEventListener('resize',()=>{
 function escHtml(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 function escJs(s){return String(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
 
-function setStatus(elId,msg,cls){const el=document.getElementById(elId);el.textContent=msg;el.className='form-status'+(cls?' '+cls:'');}
+function setStatus(elId,msg,cls){const el=$(elId);el.textContent=msg;el.className='form-status'+(cls?' '+cls:'');if(cls==='err')say(msg,'sad');}
 
 function showStamp(word){
-  document.getElementById('stampWord').textContent=word;
-  const ov=document.getElementById('stampOverlay');
+  $('stampWord').textContent=word;
+  const ov=$('stampOverlay');
   ov.classList.add('show');
-  setTimeout(()=>ov.classList.remove('show'),1100);
+  confetti(innerWidth/2,innerHeight/2,70);
+  setTimeout(()=>ov.classList.remove('show'),1200);
 }
 
 // ── ADD PROJECT ──
 async function submitProject(){
-  const projectName=document.getElementById('pj-name').value.trim();
-  const developerName=document.getElementById('pj-dev-input').value.trim();
+  const projectName=$('pj-name').value.trim();
+  const developerName=$('pj-dev-input').value.trim();
   if(!projectName){setStatus('pj-status','Project Name is required.','err');return;}
   if(!developerName){setStatus('pj-status','Developer Name is required.','err');return;}
 
-  const btn=document.getElementById('pj-submit');btn.disabled=true;setStatus('pj-status','Filing…');
+  const btn=$('pj-submit');btn.disabled=true;setStatus('pj-status','Filing…');
 
-  // Legacy GAS store — fired exactly as before, for your separate
-  // system. Fire-and-forget: never blocks or gates the database
-  // write below, and its failure is only logged, not shown to the user.
+  // Legacy GAS store — fire-and-forget, never blocks the database write.
   const legacyPayload=JSON.stringify({action:'addProject',projectName,developerName});
   fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(legacyPayload)})
     .catch(err=>console.error('Legacy GAS project store failed (non-fatal):',err));
@@ -608,13 +534,14 @@ async function submitProject(){
       throw new Error(error.message);
     }
     setStatus('pj-status','✓ Project filed successfully.','ok');
-    showStamp('FILED');
+    say('Filed! '+projectName+' is officially real. 🎉','happy');bumpFiled();
+    showStamp('FILED!');
     if(!opsData.developers.some(v=>v.toLowerCase()===developerName.toLowerCase())){
       opsData.developers.push(developerName);opsData.developers.sort((a,b)=>a.localeCompare(b));
     }
-    document.getElementById('pj-name').value='';
-    document.getElementById('pj-dev-input').value='';
-    document.getElementById('pj-dev-newbadge').innerHTML='';
+    $('pj-name').value='';
+    $('pj-dev-input').value='';
+    $('pj-dev-newbadge').innerHTML='';
   }catch(err){
     setStatus('pj-status','Error: '+err.message,'err');
   }finally{
@@ -624,12 +551,12 @@ async function submitProject(){
 
 // ── ADD EMPLOYEE ──
 async function submitEmployee(){
-  const employeeName=document.getElementById('em-name').value.trim();
-  const teamLead=document.getElementById('em-tl-input').value.trim();
-  const manager=document.getElementById('em-mgr-input').value.trim();
-  const pnlHead=document.getElementById('em-pnl-input').value.trim();
-  const cluster=document.getElementById('em-cluster').value;
-  const status=document.getElementById('em-status').value;
+  const employeeName=$('em-name').value.trim();
+  const teamLead=$('em-tl-input').value.trim();
+  const manager=$('em-mgr-input').value.trim();
+  const pnlHead=$('em-pnl-input').value.trim();
+  const cluster=$('em-cluster').value;
+  const status=$('em-status').value;
 
   if(!employeeName){setStatus('em-status-msg','Employee Name is required.','err');return;}
   if(!teamLead){setStatus('em-status-msg','Team Lead is required.','err');return;}
@@ -638,9 +565,9 @@ async function submitEmployee(){
   if(!cluster){setStatus('em-status-msg','Please select a cluster.','err');return;}
   if(!status){setStatus('em-status-msg','Please select a status.','err');return;}
 
-  const btn=document.getElementById('em-submit');btn.disabled=true;setStatus('em-status-msg','Filing…');
+  const btn=$('em-submit');btn.disabled=true;setStatus('em-status-msg','Filing…');
 
-  // Legacy GAS store — unchanged, same as submitProject above.
+  // Legacy GAS store — unchanged.
   const legacyPayload=JSON.stringify({action:'addEmployee',employeeName,teamLead,manager,pnlHead,cluster,status});
   fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(legacyPayload)})
     .catch(err=>console.error('Legacy GAS employee store failed (non-fatal):',err));
@@ -656,19 +583,20 @@ async function submitEmployee(){
       throw new Error(error.message);
     }
     setStatus('em-status-msg','✓ Employee filed successfully.','ok');
-    showStamp('FILED');
+    say('Welcome aboard, '+employeeName.split(' ')[0]+'! 🥳','happy');bumpFiled();
+    showStamp('WELCOME!');
     [['teamLeads',teamLead],['managers',manager],['pnlHeads',pnlHead]].forEach(([key,val])=>{
       if(!opsData[key].some(v=>v.toLowerCase()===val.toLowerCase())){
         opsData[key].push(val);opsData[key].sort((a,b)=>a.localeCompare(b));
       }
     });
-    document.getElementById('em-name').value='';
-    document.getElementById('em-tl-input').value='';
-    document.getElementById('em-mgr-input').value='';
-    document.getElementById('em-pnl-input').value='';
-    document.getElementById('em-cluster').value='';
-    document.getElementById('em-status').value='';
-    ['em-tl-newbadge','em-mgr-newbadge','em-pnl-newbadge'].forEach(id=>document.getElementById(id).innerHTML='');
+    $('em-name').value='';
+    $('em-tl-input').value='';
+    $('em-mgr-input').value='';
+    $('em-pnl-input').value='';
+    $('em-cluster').value='';
+    $('em-status').value='';
+    ['em-tl-newbadge','em-mgr-newbadge','em-pnl-newbadge'].forEach(id=>$(id).innerHTML='');
   }catch(err){
     setStatus('em-status-msg','Error: '+err.message,'err');
   }finally{
@@ -676,8 +604,8 @@ async function submitEmployee(){
   }
 }
 
-document.getElementById('login-pass').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();login();}});
-document.getElementById('login-email').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();login();}});
+$('login-pass').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();login();}});
+$('login-email').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();login();}});
 
 checkSession();
 </script>
