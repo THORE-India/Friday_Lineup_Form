@@ -58,7 +58,6 @@ i{position:fixed;top:-20px;color:#fff;pointer-events:none;font-style:normal;anim
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const sb=supabase.createClient('https://ivetvywbdewkkqbazjxu.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2ZXR2eXdiZGV3a2txYmF6anh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1NzQ2NzcsImV4cCI6MjEwNDE1MDY3N30.1lFi27ywZ1iVAU7NykMKY_Lie3krA58rBFXICXZstgo',{auth:{persistSession:false}});
-const CRM='https://script.google.com/macros/s/AKfycbz-vsPECs2MvOW8KzbEvHGNzy_L0SpPUnG7XhoyTrIIncrCNOwEHzE8pOosh60LSz1Qqg/exec',SECRET='hYwpG8NtI9SkegrQ';
 const PROJECT='Godrej Elanor Mahalunge',DEV='Godrej Properties Limited',DAY='2026-12-25';
 const $=id=>document.getElementById(id);let staff=[];
 [91,971,966,974,965,968,973,1,44,49,33,39,34,31,65,81,86,852,61].forEach(c=>$('isd').add(new Option('+'+c,c)));
@@ -82,10 +81,6 @@ $('f').onsubmit=async ev=>{ev.preventDefault();
  const note=`${v('type')==='VC'?'meeting':'site visit'} scheduled for project - ${PROJECT}, Configuration required - ${reqs}, Budget - ${v('budget')} ${v('unit')}, by ${e.full_name}, on Friday, 25 Dec 2026 at ${v('time')}, Attending family members - +${v('family')}, Remarks - ${v('remark')}`;
  const {error}=await sb.from('gpl_elanor_rsvp').insert({employee_name:e.full_name,team_lead:e.team_lead||null,pnl_head:e.pnl_head||null,cluster:e.cluster||null,customer_name:v('cname'),phone:v('phone'),project_name:PROJECT,developer_name:DEV,visit_date:DAY,visit_time:v('time'),requirements:reqs,closure_chance:v('closure'),visit_type:v('type'),remark:note,family_members:+v('family')});
  if(error){$('btn').disabled=false;return say(error.code==='23505'?'You have already added this phone number.':'Not saved: '+error.message)}
- say('✅ RSVP saved. Updating CRM…');
- const [,h,m,ap]=v('time').match(/(\d+):(\d+) (\w+)/);
- const p={appSecret:SECRET,source:'friday-lineup-form',assignedToName:e.full_name,customerName:v('cname'),mobileNumber:'+'+v('isd')+v('phone'),projectName:PROJECT,statusKey:v('type')==='VC'?'meeting_scheduled':'site_visit_scheduled',subStatusKey:v('type')==='VC'?'vc_online':'first_visit',scheduledDate:`${DAY}T${String(h%12+(ap==='PM'?12:0)).padStart(2,'0')}:${m}`,notes:note,dryRun:false};
- let ok=false;try{ok=(await(await fetch(CRM+'?payload='+encodeURIComponent(JSON.stringify(p)))).json()).succeeded}catch(_){}
- say(ok?'🎄 RSVP saved and CRM updated. Merry Christmas!':'✅ RSVP saved.\n⚠️ CRM update failed. Please change the lead status manually in CRM.');
+ say('🎄 RSVP saved. Merry Christmas!');
  $('f').reset();$('btn').disabled=false};
 </script></body></html>
