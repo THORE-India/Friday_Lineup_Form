@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="gpl-elanor-dashboard.js"></script>
   <style>
     :root {
       --bg:#F5EFE3;--surface:rgba(255,255,255,0.60);--surface2:rgba(255,255,255,0.48);--surface3:rgba(255,255,255,0.80);--surface4:rgba(255,255,255,0.92);--th-bg:#F7F1E5;
@@ -959,6 +958,7 @@ td.remark-cell.empty{color:#94A3B8;}
           <div class="pd-item username" id="pdUsername">—</div>
           <div class="pd-item" id="pdFormLink" onclick="window.open('index.html')">📋 Friday Lineup Form</div>
           <div class="pd-item" id="pdFNLink" onclick="window.open('https://thore-india.github.io/FN_Clients_Form/index.html')">🏆 FN Clients Form</div>
+          <div class="pd-item" id="pdGPLLink" onclick="window.open('gpl-elanor.html')">🎄 GPL Elanor RSVP Form</div>
           <div class="pd-item" id="pdTKLink" onclick="window.open('https://thore-india.github.io/FN_Clients_Form/index.html?clientType=token')">🎫 Token FN Clients Form</div>
           <div class="pd-item" id="pdMarketingLink" style="display:none" onclick="location.href='marketing.html'">📣 Marketing Workflow</div>
           <div class="pd-item logout" onclick="logout()">Sign Out</div>
@@ -3952,5 +3952,6 @@ function focusActiveSearch(){const w=document.getElementById('hdrSearchWrap');if
   window.addEventListener('scroll',()=>{tip.classList.remove('show');cur=null;},true);
 })();
 </script>
+<script src="gpl-elanor-dashboard.js"></script>
 </body>
 </html>
