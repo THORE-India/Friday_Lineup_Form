@@ -29,6 +29,15 @@ button:disabled{opacity:.6}
 i{position:fixed;top:-20px;color:#fff;pointer-events:none;font-style:normal;animation:fall linear infinite}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}i{display:none}}
+dialog{margin:auto;width:min(340px,92vw);text-align:center;background:var(--night);color:var(--snow);border:2px solid var(--gold);border-radius:20px;padding:24px;overflow:hidden}
+dialog::backdrop{background:#021009cc}
+dialog[open]{animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.gift{font-size:4rem;animation:shake .7s .2s 2}
+@keyframes shake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+dialog h3{font:700 1.8rem 'Cormorant Garamond',serif;color:#f3d27a}
+dialog b{position:absolute;left:50%;top:45%;pointer-events:none;animation:burst 1s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(300deg);opacity:0}}
 </style></head><body>
 <header><div class="sleigh" aria-hidden="true"><span>🦌🦌🛷🎅✨</span></div>
 <h1>A Christmas Evening at Godrej Elanor</h1>
@@ -55,6 +64,9 @@ i{position:fixed;top:-20px;color:#fff;pointer-events:none;font-style:normal;anim
 <label>Type *<select id="type" required><option value="">Select</option><option>Visit</option><option>VC</option></select></label></div>
 <h2>✍️ Remarks</h2><label>Remarks *<textarea id="remark" rows="3" required></textarea></label>
 <button id="btn">🎄 Submit RSVP</button><p id="msg" role="status"></p></form>
+<dialog id="party" aria-labelledby="ptitle"><div class="gift" aria-hidden="true">🎅🎁</div>
+<h3 id="ptitle">Ho ho ho! Guest added</h3><p id="pmsg"></p>
+<button type="button" autofocus onclick="party.close()">➕ Add another customer</button></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const sb=supabase.createClient('https://ivetvywbdewkkqbazjxu.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2ZXR2eXdiZGV3a2txYmF6anh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1NzQ2NzcsImV4cCI6MjEwNDE1MDY3N30.1lFi27ywZ1iVAU7NykMKY_Lie3krA58rBFXICXZstgo',{auth:{persistSession:false}});
@@ -81,6 +93,13 @@ $('f').onsubmit=async ev=>{ev.preventDefault();
  const note=`${v('type')==='VC'?'meeting':'site visit'} scheduled for project - ${PROJECT}, Configuration required - ${reqs}, Budget - ${v('budget')} ${v('unit')}, by ${e.full_name}, on Friday, 25 Dec 2026 at ${v('time')}, Attending family members - +${v('family')}, Remarks - ${v('remark')}`;
  const {error}=await sb.from('gpl_elanor_rsvp').insert({employee_name:e.full_name,team_lead:e.team_lead||null,pnl_head:e.pnl_head||null,cluster:e.cluster||null,customer_name:v('cname'),phone:v('phone'),project_name:PROJECT,developer_name:DEV,visit_date:DAY,visit_time:v('time'),requirements:reqs,closure_chance:v('closure'),visit_type:v('type'),remark:note,family_members:+v('family')});
  if(error){$('btn').disabled=false;return say(error.code==='23505'?'You have already added this phone number.':'Not saved: '+error.message)}
- say('🎄 RSVP saved. Merry Christmas!');
- $('f').reset();$('btn').disabled=false};
+ celebrate(v('cname'),+v('family'));
+ const me=e.full_name;$('f').reset();$('employee').value=me;$('employee').oninput();say('');$('btn').disabled=false};
+let count=0;
+function celebrate(name,fam){
+ $('pmsg').textContent=`${name} + ${fam} family on the nice list. Your RSVPs this session: ${++count}`;
+ $('party').querySelectorAll('b').forEach(x=>x.remove());
+ for(let n=0;n<24;n++){const c=document.createElement('b'),a=n/24*2*Math.PI,d=90+Math.random()*90;c.textContent=['⭐','✨','❄️','🔔'][n%4];c.setAttribute('aria-hidden','true');c.style.cssText=`--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px`;$('party').append(c)}
+ $('party').showModal()}
+$('party').onclose=()=>{$('cname').focus({preventScroll:true});$('cname').scrollIntoView({block:'center'})};
 </script></body></html>
