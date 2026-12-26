@@ -38,68 +38,44 @@ dialog[open]{animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
 dialog h3{font:700 1.8rem 'Cormorant Garamond',serif;color:#f3d27a}
 dialog b{position:absolute;left:50%;top:45%;pointer-events:none;animation:burst 1s ease-out forwards}
 @keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(300deg);opacity:0}}
+
+.closed-card{
+  max-width:680px;margin:36px auto;background:var(--snow);
+  border:2px solid var(--gold);outline:1px solid var(--gold);
+  outline-offset:6px;border-radius:18px;padding:clamp(28px,6vw,52px) 24px;
+  text-align:center;position:relative;z-index:1;
+}
+.closed-icon{font-size:3.5rem;margin-bottom:12px}
+.closed-card h2{
+  font:700 clamp(2rem,6vw,2.8rem) 'Cormorant Garamond',serif;
+  color:var(--berry);margin:0 0 16px;border:0;
+}
+.closed-message{font-size:1.08rem;font-weight:700;color:var(--pine);margin-bottom:12px}
+.closed-detail{color:#536158;max-width:480px;margin:0 auto 24px}
+.goodbye{font:italic 600 clamp(1.7rem,5vw,2.2rem) 'Cormorant Garamond',serif;color:var(--berry)}
+.closed-footer{margin-top:22px;padding-top:18px;border-top:1px solid var(--gold);font-size:.9rem;color:#6b6253}
 </style></head><body>
-<header><div class="sleigh" aria-hidden="true"><span>🦌🦌🛷🎅✨</span></div>
-<h1>A Christmas Evening at Godrej Elanor</h1>
-<p>🎄 Event RSVP, Friday, 25th December 2026, 11 AM to 4 PM 🎄</p></header>
-<form id="f" autocomplete="off">
-<h2>🎅 Sales executive</h2><div class="g">
-<label>Employee name *<input id="employee" list="emps" required></label><datalist id="emps"></datalist>
-<label>TL name<input id="teamLead" readonly></label>
-<label>PNL name<input id="pnl" readonly></label>
-<label>Cluster<input id="cluster" readonly></label></div>
-<h2>🎁 Customer</h2><div class="g">
-<label>Customer name *<input id="cname" required></label>
-<label>Phone number *<span class="row"><select id="isd"></select><input id="phone" inputmode="numeric" maxlength="15" required></span></label>
-<label>Number of attending family members *<select id="family" required><option value="">Select</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option></select></label></div>
-<h2>⭐ Visit</h2><div class="g">
-<label>Project name<input value="Godrej Elanor Mahalunge" readonly></label>
-<label>Developer name<input value="Godrej Properties Limited" readonly></label>
-<label>Visit day<input value="Friday, 25th Dec 2026" readonly></label>
-<label>Visit time *<select id="time" required><option value="">Select</option></select></label></div>
-<h2>🏡 Property requirement *</h2><div class="chips" id="req"></div>
-<h2>🔔 Budget and assessment</h2><div class="g">
-<label>Budget *<span class="row"><input id="budget" type="number" min="1" max="99.99" step="0.01" required><select id="unit" required><option value="">Unit</option><option>Lakhs</option><option value="Cr">Crore</option></select></span></label>
-<label>Closure chances *<select id="closure" required><option value="">Select rating</option><option>Excellent</option><option>Very good</option><option>Good</option><option>Fair</option><option>Poor</option></select></label>
-<label>Type *<select id="type" required><option value="">Select</option><option>Visit</option><option>VC</option></select></label></div>
-<h2>✍️ Remarks</h2><label>Remarks *<textarea id="remark" rows="3" required></textarea></label>
-<button id="btn">🎄 Submit RSVP</button><p id="msg" role="status"></p></form>
-<dialog id="party" aria-labelledby="ptitle"><div class="gift" aria-hidden="true">🎅🎁</div>
-<h3 id="ptitle">Ho ho ho! Guest added</h3><p id="pmsg"></p>
-<button type="button" autofocus onclick="party.close()">➕ Add another customer</button></dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<header>
+  <div class="sleigh" aria-hidden="true"><span>🦌🦌🛷🎅✨</span></div>
+  <h1>A Christmas Evening at Godrej Elanor</h1>
+  <p>🎄 Thank you for being a part of our celebration! 🎄</p>
+</header>
+
+<main class="closed-card" role="status" aria-live="polite">
+  <div class="closed-icon" aria-hidden="true">🎄✨</div>
+  <h2>Event Completed!</h2>
+  <p class="closed-message">The Godrej Elanor Christmas Event has successfully concluded.</p>
+  <p class="closed-detail">The RSVP form is now closed and will remain unavailable until our next event.</p>
+  <p class="goodbye">See you... Until next time!</p>
+  <div class="closed-footer">Wishing you and your family a wonderful year ahead. ❤️</div>
+</main>
+
 <script>
-const sb=supabase.createClient('https://ivetvywbdewkkqbazjxu.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2ZXR2eXdiZGV3a2txYmF6anh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg1NzQ2NzcsImV4cCI6MjEwNDE1MDY3N30.1lFi27ywZ1iVAU7NykMKY_Lie3krA58rBFXICXZstgo',{auth:{persistSession:false}});
-const PROJECT='Godrej Elanor Mahalunge',DEV='Godrej Properties Limited',DAY='2026-12-25';
-const $=id=>document.getElementById(id);let staff=[];
-[91,971,966,974,965,968,973,1,44,49,33,39,34,31,65,81,86,852,61].forEach(c=>$('isd').add(new Option('+'+c,c)));
-for(let m=660;m<=960;m+=30){const h=Math.floor(m/60);$('time').add(new Option(`${(h+11)%12+1}:${m%60?'30':'00'} ${h<12?'AM':'PM'}`))}
-$('req').innerHTML=['1 BHK','2 BHK','3 BHK','4 BHK','Simplex','Duplex','Commercial Property','Plot','Villa'].map(v=>`<label><input type="checkbox" value="${v}">${v}</label>`).join('');
-for(let n=0;n<30;n++){const s=document.createElement('i');s.textContent=n%3?'❄':'✦';s.style.cssText=`left:${Math.random()*100}vw;opacity:${.3+Math.random()*.6};color:${n%3?'#fff':'#f3d27a'};animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*15}s`;document.body.append(s)}
-(async()=>{const r=await Promise.all(['profiles','employee_master'].map(t=>sb.from(t).select('full_name,team_lead,cluster,pnl_head')));
- if(r.some(x=>x.error)){$('msg').textContent='Could not load employee names. Refresh the page.';return}
- staff=r.flatMap(x=>x.data);staff.forEach(e=>$('emps').append(new Option(e.full_name)))})();
-const find=()=>staff.find(e=>e.full_name===$('employee').value.trim());
-$('employee').oninput=()=>{const e=find()||{};$('teamLead').value=e.team_lead||'';$('pnl').value=e.pnl_head||'';$('cluster').value=e.cluster||''};
-$('f').onsubmit=async ev=>{ev.preventDefault();
- const say=t=>$('msg').textContent=t,v=id=>$(id).value.trim(),e=find();
- const reqs=[...document.querySelectorAll('#req :checked')].map(c=>c.value).join(', ');
- if(new Date()>new Date(DAY+'T16:00'))return say('RSVPs are closed. The event has ended.');
- if(!e)return say('Pick your name from the suggestions.');
- if(!(v('isd')==='91'?/^\d{10}$/:/^\d{6,15}$/).test(v('phone')))return say('Enter a valid phone number.');
- if(!reqs)return say('Select at least one property requirement.');
- if(!v('cname')||!v('remark'))return say('Fill in the customer name and remarks.');
- $('btn').disabled=true;say('Submitting…');
- const note=`${v('type')==='VC'?'meeting':'site visit'} scheduled for project - ${PROJECT}, Configuration required - ${reqs}, Budget - ${v('budget')} ${v('unit')}, by ${e.full_name}, on Friday, 25 Dec 2026 at ${v('time')}, Attending family members - +${v('family')}, Remarks - ${v('remark')}`;
- const {error}=await sb.from('gpl_elanor_rsvp').insert({employee_name:e.full_name,team_lead:e.team_lead||null,pnl_head:e.pnl_head||null,cluster:e.cluster||null,customer_name:v('cname'),phone:v('phone'),project_name:PROJECT,developer_name:DEV,visit_date:DAY,visit_time:v('time'),requirements:reqs,closure_chance:v('closure'),visit_type:v('type'),remark:note,family_members:+v('family')});
- if(error){$('btn').disabled=false;return say(error.code==='23505'?'You have already added this phone number.':'Not saved: '+error.message)}
- celebrate(v('cname'),+v('family'));
- const me=e.full_name;$('f').reset();$('employee').value=me;$('employee').oninput();say('');$('btn').disabled=false};
-let count=0;
-function celebrate(name,fam){
- $('pmsg').textContent=`${name} + ${fam} family on the nice list. Your RSVPs this session: ${++count}`;
- $('party').querySelectorAll('b').forEach(x=>x.remove());
- for(let n=0;n<24;n++){const c=document.createElement('b'),a=n/24*2*Math.PI,d=90+Math.random()*90;c.textContent=['⭐','✨','❄️','🔔'][n%4];c.setAttribute('aria-hidden','true');c.style.cssText=`--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px`;$('party').append(c)}
- $('party').showModal()}
-$('party').onclose=()=>{$('cname').focus({preventScroll:true});$('cname').scrollIntoView({block:'center'})};
-</script></body></html>
+for(let n=0;n<30;n++){
+  const s=document.createElement('i');
+  s.textContent=n%3?'❄':'✦';
+  s.style.cssText=`left:${Math.random()*100}vw;opacity:${.3+Math.random()*.6};color:${n%3?'#fff':'#f3d27a'};animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*15}s`;
+  document.body.append(s);
+}
+</script>
+</body></html>
