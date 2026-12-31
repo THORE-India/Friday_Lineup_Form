@@ -1740,7 +1740,6 @@ async function loadAllSections(canSeeMarketing){
     sbFetchVisits().then(renderVisitData).catch(err=>{console.error('visits load error',err);setStatus(false);}),
     sbFetchFN().then(renderFNData).catch(err=>{console.error('fn load error',err);document.getElementById('fn-rowCount').textContent='Failed to load: '+err.message;}),
     sbFetchTK().then(renderTKData).catch(err=>{console.error('token fn load error',err);document.getElementById('tk-rowCount').textContent='Failed to load: '+err.message;}),
-    sbFetchVD().then(renderVDData).catch(err=>{console.error('vd load error',err);document.getElementById('vd-rowCount').textContent='Failed to load Visit Done data.';}),
     (async()=>{
       sp2All=await sbFetchSP2();populateSP2Filters();sp2Filtered=[...sp2All];renderSP2All();
       document.getElementById('sp2-lastUpdated').textContent='Updated: '+new Date().toLocaleTimeString();
@@ -1760,7 +1759,7 @@ async function loadAllSections(canSeeMarketing){
 
 function setupLoanDeptView(){
   const tabsEl=document.getElementById('dashTabs');tabsEl.style.display='flex';
-  tabsEl.querySelectorAll('.dash-tab').forEach((btn,i)=>{btn.style.display=i===2?'block':'none';});
+  tabsEl.querySelectorAll('.dash-tab').forEach(btn=>{btn.style.display=btn.dataset.dash==='fnclients'?'block':'none';});
   document.getElementById('pdFormLink').style.display='none';document.getElementById('pdFNLink').style.display='none';document.getElementById('pdTKLink').style.display='none';
   fnSelectedStatuses=new Set(['Lost','Booked']);syncMSDisplay();
   document.getElementById('fnStatusTrigger').style.pointerEvents='none';document.getElementById('fnStatusTrigger').style.opacity='0.6';
@@ -1794,9 +1793,8 @@ function switchDashboard(which){
   if(isLoanDept()&&which!=='fnclients')return;
   if(which==='marketing'&&!isMarketingDashAdmin())return;
   activeDash=which;
-  const order=['visits','visitdone','fnclients','tokenfn','marketing','salesdash','weeklytargets'];
-  document.querySelectorAll('.dash-tab').forEach((t,i)=>t.classList.toggle('active',order[i]===which));
-  const dashSections={visits:'visitsDash',visitdone:'visitdoneDash',fnclients:'fnDash',tokenfn:'tokenfnDash',marketing:'marketingDash',salesdash:'salesDash',weeklytargets:'weeklytargetsDash'};
+  document.querySelectorAll('.dash-tab').forEach(t=>t.classList.toggle('active',t.dataset.dash===which));
+  const dashSections={visits:'visitsDash',fnclients:'fnDash',tokenfn:'tokenfnDash',marketing:'marketingDash',salesdash:'salesDash',weeklytargets:'weeklytargetsDash'};
   Object.entries(dashSections).forEach(([key,id])=>{
     const el=document.getElementById(id);
     if(!el)return;
@@ -1811,7 +1809,6 @@ function switchDashboard(which){
 
   if(which==='fnclients'&&fnAll.length===0&&auth)loadFNData();
   if(which==='tokenfn'&&tkAll.length===0&&auth)loadTKData();
-  if(which==='visitdone'&&vdAll.length===0&&auth)loadVDData();
   if(which==='salesdash'&&sp2All.length===0&&auth)loadSP2Data();
   if(which==='marketing'&&!MAINTENANCE_MODE.marketing&&mpAll.length===0&&auth)loadMarketingPerformanceData();
   if(which==='weeklytargets'&&auth){
@@ -2076,7 +2073,6 @@ function sbSubscribeLive(onSectionChange){
   const tableToSection={
     friday_lineup_visits:'visits',
     fn_clients:'fnclients',
-    visit_done:'visitdone',
     marketing_campaigns:'marketing',
     campaign_master:'allcampaigns',
     sales_performance:'salesdash',
@@ -2094,7 +2090,6 @@ function sbSubscribeLive(onSectionChange){
   tkChannel.subscribe();
   return ()=>{supabaseClient.removeChannel(channel);supabaseClient.removeChannel(tkChannel);};
 }
-
 let _sectionRefreshTimers={};
 function scheduleSectionRefresh(section){
   // Debounce: a burst of changes on the same table (bulk paste, bulk import)
@@ -2143,7 +2138,7 @@ async function refreshSection(section){
 }
 
 function refreshAll(){
-  ['visits','fnclients','tokenfn','visitdone','marketing','allcampaigns','salesdash','weeklytargets'].forEach(scheduleSectionRefresh);
+  ['visits','fnclients','tokenfn','marketing','allcampaigns','salesdash','weeklytargets'].forEach(scheduleSectionRefresh);
 }
 
 async function loadFNData(){
