@@ -616,7 +616,7 @@
       </div>
       <div class="header-right">
         <div class="countdown-box">
-          <div class="countdown-label">Closes at 9:00 PM</div>
+          <div class="countdown-label" id="closeLabel">Closes at 9:00 PM</div>
           <div id="timer">⏳ --</div>
         </div>
         <button class="dash-btn" onclick="openDashboard()">Dashboard ↗</button>
@@ -916,6 +916,27 @@
     });
   }
 
+  // ── FORM TIMINGS ──────────────────────────────────────────────
+  // One-off openings by date: [hour, minute, second]
+  const SPECIAL_WINDOWS = {
+    '2026-12-31': { open: [0, 0, 0], close: [23, 59, 59] }
+  };
+  const FRIDAY_WINDOW = { open: [10, 0, 0], close: [21, 0, 0] };
+
+  function getTodayWindow_() {
+    const now = new Date();
+    const w = SPECIAL_WINDOWS[toYmdLocal_(now)] || (now.getDay() === 5 ? FRIDAY_WINDOW : null);
+    if (!w) return null;
+    const at = ([h, m, s]) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, s);
+    return { open: at(w.open), close: at(w.close) };
+  }
+
+  function isWithinWindow_() {
+    const w = getTodayWindow_();
+    const now = new Date();
+    return !!w && now >= w.open && now <= w.close;
+  }
+
   // ── BOOT ──────────────────────────────────────────────────────
   document.addEventListener('DOMContentLoaded', () => {
     populateVisitDayOptions();
@@ -954,11 +975,8 @@
       try {
         const res = await fetch(ACCESS_JSON_URL);
         const accessData = await res.json();
-        const now = new Date();
-        const day = now.getDay();
-        const currentTime = now.getHours() + now.getMinutes() / 60;
         const isOpen = (accessData.form_status || '').toLowerCase() === 'open'
-                       && day === 5 && currentTime >= 10 && currentTime <= 21;
+                       && isWithinWindow_();
 
         if (isOpen) {
           document.getElementById('form-wrapper').style.display = 'block';
@@ -1273,9 +1291,7 @@
   async function submitForm() {
     if (isSubmitting) return; // ignore double-clicks while a submit is in flight
 
-    const now    = new Date();
-    const cutoff = new Date(); cutoff.setHours(21, 0, 0, 0);
-    if (now > cutoff) { showToast('Form submission is closed after 9:00 PM', 'error'); return; }
+    if (!isWithinWindow_()) { showToast('Form submission is currently closed', 'error'); return; }
 
     const employee  = (document.getElementById('employee').value  || '').trim();
     const teamLead  = document.getElementById('teamLead').value;
@@ -1539,10 +1555,14 @@
 
   // ── COUNTDOWN TIMER (header) ──────────────────────────────────
   function startCountdown() {
-    const target = new Date(); target.setHours(21, 0, 0, 0);
-    const el     = document.getElementById('timer');
-    const tick   = () => {
-      const diff = target - new Date();
+    const w  = getTodayWindow_();
+    const el = document.getElementById('timer');
+    if (w) {
+      document.getElementById('closeLabel').textContent = 'Closes at ' +
+        w.close.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+    }
+    const tick = () => {
+      const diff = w ? w.close - new Date() : 0;
       if (diff <= 0) { el.textContent = 'Closed'; return; }
       const h = Math.floor(diff / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
@@ -1554,10 +1574,11 @@
   }
 
   function scheduleAutoClose() {
-    const now     = new Date();
-    const close   = new Date(); close.setHours(21, 0, 0, 0);
-    const diff    = close - now;
-    if (diff > 0) setTimeout(() => location.reload(), diff);
+    const w = getTodayWindow_();
+    if (!w) return;
+    const diff = w.close - new Date();
+    // +1s so the reload happens after closing, not exactly on it
+    if (diff > 0) setTimeout(() => location.reload(), diff + 1000);
   }
 
   // ── (JSONP helper removed — no more GAS calls on this page except
